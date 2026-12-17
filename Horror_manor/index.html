@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>THE HOLLOW MANOR</title>
+    <style>
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #050505;
+            font-family: 'Courier New', Courier, monospace;
+            color: #dcdcdc;
+            user-select: none;
+        }
+        #game-container {
+            width: 100%;
+            height: 100%;
+            position: absolute;
+            top: 0;
+            left: 0;
+        }
+        #crosshair {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 6px;
+            height: 6px;
+            background-color: rgba(255, 255, 255, 0.6);
+            border-radius: 50%;
+            transform: translate(-50%, -50%);
+            pointer-events: none;
+            z-index: 10;
+        }
+        #hud {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 5;
+        }
+        .hud-element {
+            position: absolute;
+            text-shadow: 1px 1px 3px #000;
+        }
+        #timer {
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 28px;
+            font-weight: bold;
+            color: #ff3333;
+            letter-spacing: 2px;
+        }
+        #objective {
+            top: 20px;
+            left: 30px;
+            font-size: 16px;
+            max-width: 400px;
+            background: rgba(0,0,0,0.6);
+            padding: 10px;
+            border-left: 4px solid #8b0000;
+        }
+        #battery-container {
+            bottom: 30px;
+            right: 30px;
+            width: 150px;
+            height: 20px;
+            background: rgba(0,0,0,0.8);
+            border: 2px solid #444;
+            padding: 2px;
+        }
+        #battery-fill {
+            width: 100%;
+            height: 100%;
+            background: #00ffcc;
+            transition: width 0.2s;
+        }
+        #battery-label {
+            bottom: 55px;
+            right: 30px;
+            font-size: 12px;
+            color: #00ffcc;
+        }
+        #interaction-prompt {
+            position: absolute;
+            top: 56%;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 16px;
+            background: rgba(0,0,0,0.7);
+            padding: 6px 12px;
+            border: 1px solid #666;
+            display: none;
+            z-index: 10;
+        }
+        #stealth-indicator {
+            bottom: 30px;
+            left: 30px;
+            font-size: 14px;
+            background: rgba(0,0,0,0.7);
+            padding: 8px 12px;
+            border-radius: 4px;
+        }
+        #vignette {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            box-shadow: inset 0 0 100px rgba(0,0,0,0.9);
+            pointer-events: none;
+            z-index: 4;
+        }
+        #journal-ui, #menu-ui {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(10, 10, 10, 0.95);
+            z-index: 100;
+            display: none;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+        }
+        .journal-book {
+            width: 80%; height: 80%;
+            background: #1e1b18;
+            border: 8px solid #3d2817;
+            display: flex;
+            box-shadow: 0 0 50px rgba(0,0,0,0.8);
+            color: #d3c2a8;
+            padding: 40px;
+            position: relative;
+        }
+        .btn {
+            background: #2b1d12;
+            color: #d3c2a8;
+            border: 2px solid #5a3d28;
+            padding: 12px 24px;
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 18px;
+            cursor: pointer;
+            margin: 10px;
+            transition: all 0.2s;
+        }
+        .btn:hover {
+            background: #5a3d28;
+            color: #fff;
+            box-shadow: 0 0 10px #8b0000;
+        }
+    </style>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+</head>
+<body>
+    <div id="game-container"></div>
+    <div id="crosshair"></div>
+    <div id="vignette"></div>
+    
+    <div id="hud">
+        <div id="timer" class="hud-element">10:00</div>
+        <div id="objective" class="hud-element">Objective: Explore the Foyer</div>
+        <div id="battery-label" class="hud-element">FLASHLIGHT BATTERY</div>
+        <div id="battery-container" class="hud-element">
+            <div id="battery-fill"></div>
+        </div>
+        <div id="interaction-prompt">[E] Inspect / Collect</div>
+        <div id="stealth-indicator" class="hud-element">STAND</div>
+    </div>
+
+    <div id="journal-ui">
+        <div class="journal-book">
+            <div style="flex: 1; border-right: 2px dashed #4a3828; padding-right: 30px;">
+                <h2 style="color: #8b0000; border-bottom: 2px solid #8b0000; padding-bottom: 10px;">DETECTIVE JOURNAL</h2>
+                <div id="journal-objectives"></div>
+            </div>
+            <div style="flex: 1; padding-left: 30px;">
+                <h2 style="color: #8b0000; border-bottom: 2px solid #8b0000; padding-bottom: 10px;">EVIDENCE LOG</h2>
+                <div id="journal-evidence"></div>
+            </div>
+            <button class="btn" style="position: absolute; bottom: 20px; right: 30px;" onclick="document.getElementById('journal-ui').style.display='none';">CLOSE (TAB)</button>
+        </div>
+    </div>
+
+    <div id="menu-ui" style="display: flex;">
+        <h1 style="font-size: 54px; color: #8b0000; text-shadow: 0 0 20px #ff0000; letter-spacing: 6px; margin-bottom: 10px;">THE HOLLOW MANOR</h1>
+        <p style="font-size: 18px; color: #888; margin-bottom: 40px; letter-spacing: 2px;">PSYCHOLOGICAL SURVIVAL HORROR & INVESTIGATION</p>
+        <button class="btn" onclick="GameApp.startNewGame()">NEW GAME</button>
+        <button class="btn" onclick="GameApp.openLevelSelect()">LEVEL SELECT</button>
+    </div>
+
+    <script type="module" src="src/main.js"></script>
+</body>
+</html>
